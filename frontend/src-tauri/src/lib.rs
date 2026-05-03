@@ -41,6 +41,7 @@ pub mod audio;
 pub mod config;
 pub mod console_utils;
 pub mod database;
+pub mod meeting_detector;
 pub mod notifications;
 pub mod ollama;
 pub mod onboarding;
@@ -402,6 +403,7 @@ pub fn run() {
         )) as NotificationManagerState<tauri::Wry>)
         .manage(audio::init_system_audio_state())
         .manage(summary::summary_engine::ModelManagerState(Arc::new(tokio::sync::Mutex::new(None))))
+        .manage(meeting_detector::DetectorHandle::new())
         .setup(|_app| {
             log::info!("Application setup complete");
 
@@ -492,6 +494,22 @@ pub fn run() {
                 summary::templates::set_bundled_templates_dir(templates_dir);
             } else {
                 log::warn!("Failed to resolve resource directory for templates");
+            }
+
+            // Auto-start meeting detector if the user has it enabled.
+            {
+                let app_for_detector = _app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let detector =
+                        app_for_detector.state::<meeting_detector::DetectorHandle>();
+                    if detector.config.read().await.enabled {
+                        if let Err(e) =
+                            detector.start(app_for_detector.clone()).await
+                        {
+                            log::warn!("Failed to auto-start meeting detector: {}", e);
+                        }
+                    }
+                });
             }
 
             Ok(())
@@ -716,6 +734,13 @@ pub fn run() {
             audio::import::start_import_audio_command,
             audio::import::cancel_import_command,
             audio::import::is_import_in_progress_command,
+            // Meeting detector commands
+            meeting_detector::start_detector,
+            meeting_detector::stop_detector,
+            meeting_detector::get_detector_config,
+            meeting_detector::update_detector_config,
+            meeting_detector::get_detector_status,
+            meeting_detector::run_detector_check,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

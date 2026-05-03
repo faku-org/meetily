@@ -8,8 +8,9 @@ import MainContent from '@/components/MainContent'
 import AnalyticsProvider from '@/components/AnalyticsProvider'
 import { Toaster, toast } from 'sonner'
 import "sonner/dist/styles.css"
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
+import { useRouter, usePathname } from 'next/navigation'
 import { invoke } from '@tauri-apps/api/core'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { RecordingStateProvider } from '@/contexts/RecordingStateContext'
@@ -25,6 +26,75 @@ import { RecordingPostProcessingProvider } from '@/contexts/RecordingPostProcess
 import { ImportAudioDialog, ImportDropOverlay } from '@/components/ImportAudio'
 import { ImportDialogProvider } from '@/contexts/ImportDialogContext'
 import { isAudioExtension, getAudioFormatsDisplayList } from '@/constants/audioFormats'
+
+// Always-mounted component that handles auto-start/stop recording when the
+// meeting detector fires events. Lives in the layout so it survives page nav.
+// It also navigates to home on auto-start so the recording UI is immediately visible.
+function MeetingDetectorListener() {
+  const router = useRouter()
+  const pathname = usePathname()
+  // Keep a stable ref to pathname so the async event handler sees the latest value
+  const pathnameRef = useRef(pathname)
+  useEffect(() => { pathnameRef.current = pathname }, [pathname])
+
+  useEffect(() => {
+    const unlisteners: UnlistenFn[] = []
+
+    const setup = async () => {
+      const unlistenStarted = await listen<{ app_name: string }>(
+        'meeting:started',
+        async event => {
+          try {
+            const isRecording = await invoke<boolean>('is_recording')
+            if (!isRecording) {
+              await invoke('start_recording_with_devices_and_meeting', {
+                micDeviceName: null,
+                systemDeviceName: null,
+                meetingName: `${event.payload.app_name} Meeting`,
+              })
+              toast.success('Auto-started recording', {
+                description: `${event.payload.app_name} call detected`,
+              })
+              // Navigate to home so the recording UI is visible immediately.
+              // Skip if already on home to avoid unnecessary re-render.
+              if (pathnameRef.current !== '/') {
+                router.push('/')
+              }
+            }
+          } catch (err) {
+            console.error('[MeetingDetector] Auto-start failed:', err)
+            toast.error('Auto-start recording failed', { description: String(err) })
+          }
+        },
+      )
+      unlisteners.push(unlistenStarted)
+
+      const unlistenEnded = await listen('meeting:ended', async () => {
+        try {
+          const isRecording = await invoke<boolean>('is_recording')
+          if (isRecording) {
+            const stopFn = (window as Record<string, unknown>).handleRecordingStop
+            if (typeof stopFn === 'function') {
+              ;(stopFn as (callApi: boolean) => void)(true)
+            } else {
+              await invoke('stop_recording', { args: { savePath: '' } })
+            }
+          }
+        } catch (err) {
+          console.error('[MeetingDetector] Auto-stop failed:', err)
+        }
+      })
+      unlisteners.push(unlistenEnded)
+    }
+
+    setup().catch(console.error)
+    return () => { unlisteners.forEach(u => u()) }
+  // router is stable across renders; no need to list it as a dep.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return null
+}
 
 
 const sourceSans3 = Source_Sans_3({
@@ -251,10 +321,13 @@ export default function RootLayout({
                               {showOnboarding ? (
                                 <OnboardingFlow onComplete={handleOnboardingComplete} />
                               ) : (
-                                <div className="flex">
-                                  <Sidebar />
-                                  <MainContent>{children}</MainContent>
-                                </div>
+                                <>
+                                  <MeetingDetectorListener />
+                                  <div className="flex">
+                                    <Sidebar />
+                                    <MainContent>{children}</MainContent>
+                                  </div>
+                                </>
                               )}
                               {/* Import audio overlay and dialog */}
                               <ImportDropOverlay visible={showDropOverlay} />

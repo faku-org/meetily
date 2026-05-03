@@ -3,6 +3,7 @@ import { PreferenceSettings } from "@/components/PreferenceSettings";
 import { DeviceSelection } from "@/components/DeviceSelection";
 import { LanguageSelection } from "@/components/LanguageSelection";
 import { TranscriptSettings } from "@/components/TranscriptSettings";
+import { DetectorSettings } from "@/components/DetectorSettings";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { useConfig } from "@/contexts/ConfigContext";
@@ -81,6 +82,13 @@ export function SettingsModals({
           <div className="flex-1 overflow-y-auto p-6 space-y-8">
             {/* General Preferences Section */}
             <PreferenceSettings />
+
+            {/* Auto-start Section */}
+            <div className="border-t pt-8">
+              <h4 className="text-lg font-semibold text-gray-900 mb-1">Auto-start Recording</h4>
+              <p className="text-sm text-gray-500 mb-4">Automatically start recording when a call is detected.</p>
+              <DetectorSettings />
+            </div>
 
             {/* Divider */}
             <div className="border-t pt-8">
