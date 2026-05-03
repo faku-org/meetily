@@ -94,26 +94,10 @@ if exist "package.json" (
     exit /b 1
 )
 
-REM Check if pnpm or npm is available
-where pnpm >nul 2>&1
-if %errorlevel% equ 0 (
-    set "USE_PNPM=1"
-) else (
-    set "USE_PNPM=0"
-)
-
-where npm >nul 2>&1
-if %errorlevel% equ 0 (
-    set "USE_NPM=1"
-) else (
-    set "USE_NPM=0"
-)
-
-if %USE_PNPM% equ 0 (
-    if %USE_NPM% equ 0 (
-        echo    ❌ Error: Neither npm nor pnpm found
-        exit /b 1
-    )
+where bun >nul 2>&1
+if %errorlevel% neq 0 (
+    echo    ❌ Error: bun not found. Install from https://bun.sh
+    exit /b 1
 )
 
 REM Detect GPU feature
@@ -190,11 +174,7 @@ echo.
 echo 📦 Starting complete Tauri application...
 echo.
 
-if %USE_PNPM% equ 1 (
-    call pnpm run tauri:dev
-) else (
-    call npm run tauri:dev
-)
+call bun run tauri:dev
 
 if errorlevel 1 (
     echo.

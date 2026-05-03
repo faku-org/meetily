@@ -109,7 +109,7 @@ if "%~1" == "debug" (
     echo Running initial compilation check...
    
     echo ✅ Initial compilation check passed. Starting development server with Vulkan...
-    call pnpm run tauri:dev:vulkan
+    call bun run tauri:dev:vulkan
     if errorlevel 1 (
         echo Error: Failed to start Tauri development server
         exit /b 1
@@ -134,7 +134,7 @@ if "%~1" == "debug" (
     echo Running pre-build compilation check...
    
     echo ✅ Pre-build check passed. Building for production with Vulkan...
-    call pnpm run tauri:build:vulkan
+    call bun run tauri:build:vulkan
     if errorlevel 1 (
         echo ❌ Error: Failed to build Tauri application for production
         exit /b 1
@@ -178,7 +178,7 @@ echo.
 echo REQUIREMENTS:
 echo   - Visual Studio 2022 Build Tools ^(or Community/Professional/Enterprise^)
 echo   - Windows SDK 10.0.22621.0 or compatible
-echo   - Node.js and pnpm installed
+echo   - Node.js and bun installed
 echo   - Rust toolchain installed
 echo.
 echo ENVIRONMENT SETUP:

@@ -31,23 +31,15 @@ Write-Host ""
 
 # Run tauri dev using npm scripts (which handle GPU detection automatically)
 try {
-    # Check if pnpm or npm is available
-    $usePnpm = Test-CommandExists "pnpm"
-    $useNpm = Test-CommandExists "npm"
-
-    if (-not $usePnpm -and -not $useNpm) {
-        Write-Host "[ERROR] Neither npm nor pnpm found" -ForegroundColor Red
+    if (-not (Test-CommandExists "bun")) {
+        Write-Host "[ERROR] bun not found. Install from https://bun.sh" -ForegroundColor Red
         exit 1
     }
 
     Write-Host "Starting complete Tauri application with Vulkan acceleration..." -ForegroundColor Cyan
     Write-Host ""
 
-    if ($usePnpm) {
-        pnpm run tauri:dev:vulkan
-    } else {
-        npm run tauri:dev:vulkan
-    }
+    bun run tauri:dev:vulkan
 
     if ($LASTEXITCODE -eq 0) {
         Write-Host ""
