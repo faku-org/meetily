@@ -73,7 +73,7 @@ function MeetingDetectorListener() {
         try {
           const isRecording = await invoke<boolean>('is_recording')
           if (isRecording) {
-            const stopFn = (window as Record<string, unknown>).handleRecordingStop
+            const stopFn = (window as unknown as Record<string, unknown>).handleRecordingStop
             if (typeof stopFn === 'function') {
               ;(stopFn as (callApi: boolean) => void)(true)
             } else {

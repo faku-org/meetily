@@ -40,11 +40,18 @@ console.log(''); // Empty line for spacing
 const platform = os.platform();
 const env = { ...process.env };
 
-if (platform === 'linux' && feature === 'cuda') {
-  console.log('🐧 Linux/CUDA detected: Setting CMAKE flags for NVIDIA GPU');
-  env.CMAKE_CUDA_ARCHITECTURES = '75';
+if (feature === 'cuda') {
+  env.CMAKE_CUDA_ARCHITECTURES = '120';
   env.CMAKE_CUDA_STANDARD = '17';
-  env.CMAKE_POSITION_INDEPENDENT_CODE = 'ON';
+  if (platform === 'linux') {
+    console.log('🐧 Linux/CUDA detected: Setting CMAKE flags for NVIDIA GPU');
+    env.CMAKE_POSITION_INDEPENDENT_CODE = 'ON';
+  } else if (platform === 'win32') {
+    console.log('🪟 Windows/CUDA detected: Setting CMAKE flags for NVIDIA GPU');
+    // CUDA 13+ CCCL requires MSVC standard conforming preprocessor for .cu files
+    env.CUDAFLAGS = '-Xcompiler /Zc:preprocessor';
+    env.CXXFLAGS = '/Zc:preprocessor';
+  }
 }
 
 // Build the tauri command

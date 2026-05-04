@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { toast } from 'sonner'
 
 // ─────────────────────────────────────────────────────────────
 // Payload types (mirror the Rust structs)

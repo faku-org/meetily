@@ -12,8 +12,7 @@
 export function isTauri(): boolean {
   return (
     typeof window !== 'undefined' &&
-    // @ts-expect-error — __TAURI_INTERNALS__ is injected by the Tauri runtime
-    typeof window.__TAURI_INTERNALS__ !== 'undefined'
+    typeof (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ !== 'undefined'
   );
 }
 

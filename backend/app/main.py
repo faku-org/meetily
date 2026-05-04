@@ -1,3 +1,7 @@
+import sys
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
+from settings.router import settings_router
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -39,6 +43,8 @@ app = FastAPI(
     description="API for processing and summarizing meeting transcripts",
     version="1.0.0"
 )
+
+app.include_router(settings_router)
 
 # Configure CORS
 app.add_middleware(
